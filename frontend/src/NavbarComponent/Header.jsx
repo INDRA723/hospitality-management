@@ -1,25 +1,23 @@
 import { Link } from "react-router-dom";
 import logo from "../images/h_logo.png";
 import RoleNav from "./RoleNav";
+import "./Header.css";
 
 const Header = () => {
   return (
     <div>
-      <nav className="navbar  navbar-expand-lg custom-bg text-color">
-        <div className="container-fluid text-color">
+         <nav className="navbar navbar-expand-lg navbar-light sticky-top hms-nav">
+        <div className="container-fluid">
           <img
             src={logo}
             width="40"
             height="40"
             className="d-inline-block align-top"
-            alt=""
+            alt="Hospital logo"
           />
-          <Link to="/" className="navbar-brand">
-            <i>
-              <b className="text-color">Hospital Management System</b>
-            </i>
+          <Link to="/" className="navbar-brand hms-brand">
+            <span className="text-color">Hospital Management System</span>
           </Link>
-
           <button
             className="navbar-toggler"
             type="button"
