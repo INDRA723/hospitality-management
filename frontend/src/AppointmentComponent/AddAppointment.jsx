@@ -1,106 +1,97 @@
+
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer, toast } from "react-toastify";
+import "../UserComponent/UserForm.css";
 
 const AddAppointment = () => {
-
+  const navigate = useNavigate();
   const patient = JSON.parse(sessionStorage.getItem("active-patient"));
+  const today = new Date().toLocaleDateString("en-CA");
 
-  const [appointment, setAppointment] = useState({
-    patientId: "",
-    problem: "",
-  });
+  const [problem, setProblem] = useState("");
+  const [appointmentDate, setAppointmentDate] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  appointment.patientId = patient.id;
-
-  const handleUserInput = (e) => {
-    setAppointment({ ...appointment, [e.target.name]: e.target.value });
-  };
-
-  const saveAppointment = (event) => {
+  const saveAppointment = async (event) => {
     event.preventDefault();
-    fetch("https://hospitality-management-6gzz.onrender.com/api/appointment/patient/add", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(appointment),
-    }).then((result) => {
-      
-      toast.success("Appointment Added Successfully!!!", {
-        position: "top-center",
-        autoClose: 1000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-      });
-     
-      result
-        .json()
-        .then((res) => {
-          console.log("response", res);
-        })
-        .catch((error) => {
-          console.log(error);
-        });
-    });
+
+    if (!patient) {
+      toast.error("Please login as patient");
+      return;
+    }
+    if (!problem.trim()) {
+      toast.error("Please describe your problem");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const result = await fetch(
+        "https://hospitality-management-6gzz.onrender.com/api/appointment/patient/add",
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            patientId: patient.id,
+            problem: problem.trim(),
+            appointmentDate,
+          }),
+        }
+      );
+      const res = await result.json();
+
+      if (result.ok && res.responseCode !== 1) {
+        toast.success("Appointment booked successfully!");
+        setTimeout(() => navigate("/patient/appointments/"), 2000);
+        return;
+      }
+      toast.error(res.responseMessage || "Booking failed");
+    } catch (error) {
+      toast.error("Booking failed. Try again.");
+    }
+    setSaving(false);
   };
 
   return (
-    <div>
-      <div className="mt-2 d-flex aligns-items-center justify-content-center ms-2 me-2 mb-2">
-        <div
-          className="card form-card border-color text-color custom-bg"
-          style={{ width: "25rem" }}
-        >
-          <div className="card-header bg-color custom-bg-text text-center">
-            <h5 className="card-title">Take Appointment</h5>
+    <div className="container">
+      <div className="hms-form-card" style={{ maxWidth: "480px" }}>
+        <h3>Take Appointment</h3>
+        <form onSubmit={saveAppointment}>
+          <div className="mb-3">
+            <label className="form-label">Problem</label>
+            <textarea
+              className="form-control"
+              rows="3"
+              value={problem}
+              onChange={(e) => setProblem(e.target.value)}
+              placeholder="Mention your problem here..."
+              required
+            />
           </div>
-          <div className="card-body">
-            <form onSubmit={saveAppointment}>
-              
-              <div className="mb-3 text-color">
-                <label htmlFor="title" className="form-label">
-                  <b>Problem</b>
-                </label>
-                <textarea
-                  type="text"
-                  className="form-control"
-                  id="problem"
-                  name="problem"
-                  onChange={handleUserInput}
-                  value={appointment.problem}
-                  placeholder="mention your problems here..."
-                />
-              </div>
-              <div className="mb-3 text-color">
-                <label htmlFor="description" className="form-label">
-                  <b>Appointment Date</b>
-                </label>
-                <input
-                  type="date"
-                  className="form-control"
-                  id="appointmentDate"
-                  name="appointmentDate"
-                  onChange={handleUserInput}
-                  value={appointment.appointmentDate}
-                />
-              </div>
-
-              <input
-                type="submit"
-                className="btn bg-color custom-bg-text"
-                value="Take Appointment"
-              />
-
-              <ToastContainer />
-            </form>
+          <div className="mb-4">
+            <label className="form-label">Appointment Date</label>
+            <input
+              type="date"
+              className="form-control"
+              min={today}
+              value={appointmentDate}
+              onChange={(e) => setAppointmentDate(e.target.value)}
+              required
+            />
           </div>
-        </div>
+          <div className="text-center">
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? "Booking..." : "Take Appointment"}
+            </button>
+          </div>
+        </form>
       </div>
+      <ToastContainer position="top-center" autoClose={2000} />
     </div>
   );
 };
