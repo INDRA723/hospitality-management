@@ -78,7 +78,7 @@ const ViewAllDoctor = () => {
                       <td>
                         <img
                           src={
-                            "https://hospitality-management-6gzz.onrender.com/api/user/" +
+                            "https://hospitality-management-6gzz.onrender.com/api/doctor/" +
                             doctor.doctorImage
                           }
                           class="img-fluid"
