@@ -117,6 +117,12 @@ public class UserController {
 		LOG.info("Recieved request for User  register");
 
 		CommanApiResponse response = new CommanApiResponse();
+		if (!"patient".equals(user.getRole())) {
+	response.setResponseCode(ResponseCode.FAILED.value());
+	response.setResponseMessage("Only patients can register here");
+	return new ResponseEntity(response, HttpStatus.FORBIDDEN);
+}
+user.setId(0);
 		String encodedPassword = passwordEncoder.encode(user.getPassword());
 
 		user.setPassword(encodedPassword);
