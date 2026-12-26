@@ -1,9 +1,27 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer, toast } from "react-toastify";
 import axios from "axios";
+import "./UserForm.css";
+
+const API = "https://hospitality-management-6gzz.onrender.com/api";
+
+const inputs = [
+  ["firstName", "First Name", "text"],
+  ["lastName", "Last Name", "text"],
+  ["emailId", "Email Id", "email"],
+  ["password", "Password", "password"],
+  ["contact", "Contact No", "number"],
+  ["age", "Age", "number"],
+  ["experience", "Experience (years)", "number"],
+  ["street", "Street", "text"],
+  ["city", "City", "text"],
+  ["pincode", "Pincode", "number"],
+];
 
 const DoctorRegister = () => {
+  const navigate = useNavigate();
   const [user, setUser] = useState({
     firstName: "",
     lastName: "",
@@ -13,305 +31,114 @@ const DoctorRegister = () => {
     street: "",
     city: "",
     pincode: "",
-    role: "",
     age: "",
     sex: "",
     specialist: "",
     experience: "",
   });
+  const [image, setImage] = useState(null);
+  const [genders, setGenders] = useState([]);
+  const [specialists, setSpecialists] = useState([]);
+  const [saving, setSaving] = useState(false);
 
-  user.role = "doctor";
-
-  const [selectedImage, setSelectedImage] = useState(null);
-
-  console.log("ROLE FECTHED : " + user.role);
+  useEffect(() => {
+    axios
+      .get(API + "/user/gender")
+      .then((res) => setGenders(res.data.genders))
+      .catch(() => toast.error("Could not load genders"));
+    axios
+      .get(API + "/doctor/specialist/all")
+      .then((res) => setSpecialists(res.data))
+      .catch(() => toast.error("Could not load specialists"));
+  }, []);
 
   const handleUserInput = (e) => {
     setUser({ ...user, [e.target.name]: e.target.value });
   };
 
-  const [genders, setGenders] = useState([]);
-  const [specialists, setSpecialists] = useState([]);
-
-  const retrieveAllGenders = async () => {
-    const response = await axios.get("https://hospitality-management-6gzz.onrender.com/api/user/gender");
-    return response.data;
-  };
-
-  const retrieveAllSpecialist = async () => {
-    const response = await axios.get(
-      "http://localhost:8080/api/doctor/specialist/all"
-    );
-    return response.data;
-  };
-
-  useEffect(() => {
-    const getAllGenders = async () => {
-      const allGenders = await retrieveAllGenders();
-      if (allGenders) {
-        setGenders(allGenders.genders);
-      }
-    };
-
-    const getAllSpecialist = async () => {
-      const allSpecialist = await retrieveAllSpecialist();
-      if (allSpecialist) {
-        setSpecialists(allSpecialist);
-      }
-    };
-
-    getAllGenders();
-    getAllSpecialist();
-  }, []);
-
-  const saveUser = (event) => {
+  const saveUser = async (event) => {
     event.preventDefault();
+    setSaving(true);
 
     const formData = new FormData();
-    formData.append("image", selectedImage);
-    formData.append("firstName", user.firstName);
-    formData.append("lastName", user.lastName);
-    formData.append("emailId", user.emailId);
-    formData.append("password", user.password);
-    formData.append("contact", user.contact);
-    formData.append("street", user.street);
-    formData.append("city", user.city);
-    formData.append("pincode", user.pincode);
-    formData.append("role", user.role);
-    formData.append("age", user.age);
-    formData.append("sex", user.sex);
-    formData.append("specialist", user.specialist);
-    formData.append("experience", user.experience);
+    formData.append("image", image);
+    formData.append("role", "doctor");
+    Object.entries(user).forEach(([key, value]) => formData.append(key, value));
 
-    axios
-      .post("https://hospitality-management-6gzz.onrender.com/api/doctor/register", formData)
-      .then((result) => {
-        result.json().then((res) => {
-          console.log(res);
-          toast.success("Doctor Registered Successfully!!!", {
-            position: "top-center",
-            autoClose: 1000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-          });
-        });
-      });
+    try {
+      const res = await axios.post(API + "/doctor/register", formData);
+      if (res.data.responseCode !== 1) {
+        toast.success("Doctor registered successfully!");
+        setTimeout(() => navigate("/user/doctor/all"), 2000);
+        return;
+      }
+      toast.error(res.data.responseMessage || "Registration failed");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.responseMessage || "Registration failed"
+      );
+    }
+    setSaving(false);
   };
 
+  const dropdown = (name, label, options) => (
+    <div className="col-md-6">
+      <label className="form-label">{label}</label>
+      <select
+        className="form-select"
+        name={name}
+        value={user[name]}
+        onChange={handleUserInput}
+        required
+      >
+        <option value="">Select {label}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
   return (
-    <div>
-      <div className="mt-2 d-flex aligns-items-center justify-content-center ms-2 me-2 mb-2">
-        <div
-          className="card form-card border-color text-color custom-bg"
-          style={{ width: "50rem" }}
-        >
-          <div className="card-header bg-color custom-bg-text text-center">
-            <h5 className="card-title">Register {user.role}</h5>
+    <div className="container">
+      <div className="hms-form-card">
+        <h3>Register Doctor</h3>
+        <form className="row g-3" onSubmit={saveUser}>
+          {inputs.map(([name, label, type]) => (
+            <div className="col-md-6" key={name}>
+              <label className="form-label">{label}</label>
+              <input
+                type={type}
+                className="form-control"
+                name={name}
+                value={user[name]}
+                onChange={handleUserInput}
+                required
+              />
+            </div>
+          ))}
+          {dropdown("sex", "Gender", genders)}
+          {dropdown("specialist", "Specialist", specialists)}
+          <div className="col-md-6">
+            <label className="form-label">Doctor Image (under 1 MB)</label>
+            <input
+              type="file"
+              className="form-control"
+              accept="image/*"
+              onChange={(e) => setImage(e.target.files[0])}
+              required
+            />
           </div>
-          <div className="card-body">
-            <form className="row g-3" onSubmit={saveUser}>
-              <div className="col-md-6 mb-3 text-color">
-                <label htmlFor="title" className="form-label">
-                  <b> First Name</b>
-                </label>
-                <input
-                  type="text"
-                  className="form-control"
-                  id="firstName"
-                  name="firstName"
-                  onChange={handleUserInput}
-                  value={user.firstName}
-                />
-              </div>
-              <div className="col-md-6 mb-3 text-color">
-                <label htmlFor="description" className="form-label">
-                  <b>Last Name</b>
-                </label>
-                <input
-                  type="text"
-                  className="form-control"
-                  id="lastName"
-                  name="lastName"
-                  onChange={handleUserInput}
-                  value={user.lastName}
-                />
-              </div>
-
-              <div className="col-md-6 mb-3 text-color">
-                <b>
-                  <label className="form-label">Email Id</label>
-                </b>
-                <input
-                  type="email"
-                  className="form-control"
-                  id="emailId"
-                  name="emailId"
-                  onChange={handleUserInput}
-                  value={user.emailId}
-                />
-              </div>
-
-              <div className="col-md-6 mb-3">
-                <label htmlFor="quantity" className="form-label">
-                  <b>Password</b>
-                </label>
-                <input
-                  type="password"
-                  className="form-control"
-                  id="password"
-                  name="password"
-                  onChange={handleUserInput}
-                  value={user.password}
-                />
-              </div>
-
-              <div className="col-md-6 mb-3 text-color">
-                <label htmlFor="sex" className="form-label">
-                  <b>User Gender</b>
-                </label>
-                <select
-                  onChange={handleUserInput}
-                  className="form-control"
-                  name="sex"
-                >
-                  <option value="0">Select Gender</option>
-
-                  {genders.map((gender) => {
-                    return <option value={gender}> {gender} </option>;
-                  })}
-                </select>
-              </div>
-
-              <div className="col-md-6 mb-3 text-color">
-                <label htmlFor="bloodGroup" className="form-label">
-                  <b>Specialist</b>
-                </label>
-                <select
-                  onChange={handleUserInput}
-                  className="form-control"
-                  name="specialist"
-                >
-                  <option value="">Select Specialist</option>
-
-                  {specialists.map((s) => {
-                    return <option value={s}> {s} </option>;
-                  })}
-                </select>
-              </div>
-
-              <div className="col-md-6 mb-3">
-                <label htmlFor="contact" className="form-label">
-                  <b>Contact No</b>
-                </label>
-                <input
-                  type="number"
-                  className="form-control"
-                  id="contact"
-                  name="contact"
-                  onChange={handleUserInput}
-                  value={user.contact}
-                />
-              </div>
-
-              <div className="col-md-6 mb-3">
-                <label htmlFor="contact" className="form-label">
-                  <b>Age</b>
-                </label>
-                <input
-                  type="number"
-                  className="form-control"
-                  id="age"
-                  name="age"
-                  onChange={handleUserInput}
-                  value={user.age}
-                />
-              </div>
-
-              <div className="col-md-6 mb-3">
-                <label htmlFor="contact" className="form-label">
-                  <b>Experience</b>
-                </label>
-                <input
-                  type="number"
-                  className="form-control"
-                  id="experience"
-                  name="experience"
-                  onChange={handleUserInput}
-                  value={user.experience}
-                />
-              </div>
-
-              <div className="col-md-6 mb-3">
-                <label htmlFor="description" className="form-label">
-                  <b>Street</b>
-                </label>
-                <textarea
-                  className="form-control"
-                  id="street"
-                  name="street"
-                  rows="3"
-                  onChange={handleUserInput}
-                  value={user.street}
-                />
-              </div>
-
-              <div className="col-md-6 mb-3">
-                <label htmlFor="price" className="form-label">
-                  <b>City</b>
-                </label>
-                <input
-                  type="text"
-                  className="form-control"
-                  id="city"
-                  name="city"
-                  onChange={handleUserInput}
-                  value={user.city}
-                />
-              </div>
-
-              <div className="col-md-6 mb-3">
-                <label htmlFor="pincode" className="form-label">
-                  <b>Pincode</b>
-                </label>
-                <input
-                  type="number"
-                  className="form-control"
-                  id="pincode"
-                  name="pincode"
-                  onChange={handleUserInput}
-                  value={user.pincode}
-                />
-              </div>
-
-              <div className="col-md-6 mb-3">
-                <label htmlFor="image3" className="form-label">
-                  <b> Select Doctor Image</b>
-                </label>
-                <input
-                  className="form-control"
-                  type="file"
-                  id="image"
-                  name="image"
-                  onChange={(e) => setSelectedImage(e.target.files[0])}
-                />
-              </div>
-
-              <div className="d-flex aligns-items-center justify-content-center">
-                <input
-                  type="submit"
-                  className="btn bg-color custom-bg-text"
-                  value="Register Doctor"
-                />
-              </div>
-
-              <ToastContainer />
-            </form>
+          <div className="col-12 text-center mt-4">
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? "Registering..." : "Register Doctor"}
+            </button>
           </div>
-        </div>
+        </form>
       </div>
+      <ToastContainer position="top-center" autoClose={2000} />
     </div>
   );
 };
