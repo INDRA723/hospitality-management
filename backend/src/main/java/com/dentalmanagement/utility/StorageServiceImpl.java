@@ -31,6 +31,7 @@ public class StorageServiceImpl implements StorageService {
 		String ext=file.getOriginalFilename().substring(file.getOriginalFilename().lastIndexOf("."));
 		System.out.println(ext);
 		String fileName = UUID.randomUUID().toString().replaceAll("-", "")+ext;
+		new File(BASEPATH).mkdirs();
 		File filePath = new File(BASEPATH, fileName);
 		try(FileOutputStream out = new FileOutputStream(filePath)) {
 			FileCopyUtils.copy(file.getInputStream(), out);
@@ -51,7 +52,6 @@ public class StorageServiceImpl implements StorageService {
 
 	@Override
 	public void delete(String fileName) {
-		new File(BASEPATH).mkdirs();
 		File filePath = new File(BASEPATH, fileName);
 		if(filePath.exists())
 			filePath.delete();
