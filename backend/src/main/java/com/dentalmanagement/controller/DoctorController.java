@@ -55,6 +55,7 @@ public class DoctorController {
 		CommanApiResponse response = new CommanApiResponse();
 		
 		User user = DoctorRegisterDto.toEntity(doctorRegisterDto);
+		user.setRole(UserRole.DOCTOR.value());
 
 		String image = storageService.store(doctorRegisterDto.getImage());
 		
