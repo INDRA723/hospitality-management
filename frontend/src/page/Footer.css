@@ -1,0 +1,30 @@
+.hms-footer {
+  background: #0d3b66;
+  color: #ffffff;
+  padding: 40px 20px 20px;
+  margin-top: 40px;
+}
+
+.hms-footer h5 {
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.hms-footer a {
+  color: #bbdefb;
+  text-decoration: none;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.hms-footer a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.hms-copy {
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  margin-top: 24px;
+  padding-top: 16px;
+  text-align: center;
+}
