@@ -51,6 +51,7 @@ public class StorageServiceImpl implements StorageService {
 
 	@Override
 	public void delete(String fileName) {
+		new File(BASEPATH).mkdirs();
 		File filePath = new File(BASEPATH, fileName);
 		if(filePath.exists())
 			filePath.delete();
