@@ -1,11 +1,13 @@
+
 import { useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useNavigate } from "react-router-dom";
+import "./UserForm.css";
 
 const UserLoginForm = () => {
-  let navigate = useNavigate();
-
+  const navigate = useNavigate();
+  const [saving, setSaving] = useState(false);
   const [loginRequest, setLoginRequest] = useState({
     emailId: "",
     password: "",
@@ -16,111 +18,90 @@ const UserLoginForm = () => {
     setLoginRequest({ ...loginRequest, [e.target.name]: e.target.value });
   };
 
-  const loginAction = (e) => {
-    fetch("https://hospitality-management-6gzz.onrender.com/api/user/login", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(loginRequest),
-    }).then((result) => {
-      console.log("result", result);
-      result.json().then((res) => {
-        console.log(res);
-
-        if (res.role === "admin") {
-          sessionStorage.setItem("active-admin", JSON.stringify(res));
-        } else if (res.role === "patient") {
-          sessionStorage.setItem("active-patient", JSON.stringify(res));
-        } else if (res.role === "doctor") {
-          sessionStorage.setItem("active-doctor", JSON.stringify(res));
-        } 
-
-        toast.success("logged in successfully!!!", {
-          position: "top-center",
-          autoClose: 1000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          progress: undefined,
-        });
-
-        navigate("/home");
-        window.location.reload(true);
-      });
-    });
+  const loginAction = async (e) => {
     e.preventDefault();
+    setSaving(true);
+    try {
+      const result = await fetch(
+        "https://hospitality-management-6gzz.onrender.com/api/user/login",
+        {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(loginRequest),
+        }
+      );
+      const res = await result.json();
+      const validRole = ["admin", "patient", "doctor"].includes(res.role);
+
+      if (result.ok && validRole && res.responseCode !== 1) {
+        sessionStorage.setItem("active-" + res.role, JSON.stringify(res));
+        toast.success("Logged in successfully!");
+        setTimeout(() => {
+          navigate("/home");
+          window.location.reload();
+        }, 1500);
+        return;
+      }
+      toast.error(res.responseMessage || "Invalid login details");
+    } catch (error) {
+      toast.error("Login failed. Try again.");
+    }
+    setSaving(false);
   };
 
   return (
-    <div>
-      <div className="mt-2 d-flex aligns-items-center justify-content-center">
-        <div
-          className="card form-card border-color custom-bg"
-          style={{ width: "25rem" }}
-        >
-          <div className="card-header bg-color text-center custom-bg-text">
-            <h4 className="card-title">User Login</h4>
+    <div className="container">
+      <div className="hms-form-card" style={{ maxWidth: "420px" }}>
+        <h3>User Login</h3>
+        <form onSubmit={loginAction}>
+          <div className="mb-3">
+            <label className="form-label">User Role</label>
+            <select
+              className="form-select"
+              name="role"
+              value={loginRequest.role}
+              onChange={handleUserInput}
+              required
+            >
+              <option value="">Select Role</option>
+              <option value="admin">Admin</option>
+              <option value="patient">Patient</option>
+              <option value="doctor">Doctor</option>
+            </select>
           </div>
-          <div className="card-body">
-            <form>
-              <div class="mb-3 text-color">
-                <label for="role" class="form-label">
-                  <b>User Role</b>
-                </label>
-                <select
-                  onChange={handleUserInput}
-                  className="form-control"
-                  name="role"
-                >
-                  <option value="0">Select Role</option>
-                  <option value="admin"> Admin </option>
-                  <option value="patient"> Patient </option>
-                  <option value="doctor"> Doctor </option>
-                </select>
-              </div>
-
-              <div className="mb-3 text-color">
-                <label for="emailId" class="form-label">
-                  <b>Email Id</b>
-                </label>
-                <input
-                  type="email"
-                  className="form-control"
-                  id="emailId"
-                  name="emailId"
-                  onChange={handleUserInput}
-                  value={loginRequest.emailId}
-                />
-              </div>
-              <div className="mb-3 text-color">
-                <label for="password" className="form-label">
-                  <b>Password</b>
-                </label>
-                <input
-                  type="password"
-                  className="form-control"
-                  id="password"
-                  name="password"
-                  onChange={handleUserInput}
-                  value={loginRequest.password}
-                  autoComplete="on"
-                />
-              </div>
-              <button
-                type="submit"
-                className="btn bg-color custom-bg-text"
-                onClick={loginAction}
-              >
-                Login
-              </button>
-              <ToastContainer />
-            </form>
+          <div className="mb-3">
+            <label className="form-label">Email Id</label>
+            <input
+              type="email"
+              className="form-control"
+              name="emailId"
+              value={loginRequest.emailId}
+              onChange={handleUserInput}
+              required
+            />
           </div>
-        </div>
+          <div className="mb-4">
+            <label className="form-label">Password</label>
+            <input
+              type="password"
+              className="form-control"
+              name="password"
+              value={loginRequest.password}
+              onChange={handleUserInput}
+              required
+            />
+          </div>
+          <div className="text-center">
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? "Logging in..." : "Login"}
+            </button>
+          </div>
+        </form>
       </div>
+      <ToastContainer position="top-center" autoClose={1500} />
     </div>
   );
 };
